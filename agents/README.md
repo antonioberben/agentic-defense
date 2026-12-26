@@ -10,6 +10,8 @@ Three kinds of agent, and one rule between them:
 
 **A first MVP.** For 45 of the 53, the decision already lives in the tool (a threshold, a list, a diff), so once their evals show the model adds nothing, they can run as a scheduled job. Cadences are first estimates. The configuration validates against the CRD schemas of kagent v1.1.0 and agentgateway v1.8.1; the MCP tools are specified by name and signature and are yours to implement.
 
+Why the team has this shape and these groups is explained in [architecture](../architecture/README.md).
+
 | Group | Phases | Agents |
 |---|---|---|
 | [Recon and initial access](recon-access/README.md) | 1-2 | [burst-watcher](recon-access/README.md#burst-watcher), [oast-watcher](recon-access/README.md#oast-watcher), [identity-watcher](recon-access/README.md#identity-watcher), [code-access-watcher](recon-access/README.md#code-access-watcher), [supply-chain-watcher](recon-access/README.md#supply-chain-watcher), [ai-surface-watcher](recon-access/README.md#ai-surface-watcher), [gateway-abuse-watcher](recon-access/README.md#gateway-abuse-watcher), [api-abuse-watcher](recon-access/README.md#api-abuse-watcher) |

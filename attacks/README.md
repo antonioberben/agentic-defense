@@ -4,6 +4,8 @@ One folder per phase of an intrusion. In each one, every attack says what it is,
 
 Sources are the public reports of government agencies, MITRE and security vendors. "design (no report)" marks a risk of my own design that no report documents yet; "tool documentation" means the source is the offensive tool's own repository.
 
+The phases, and why the defense is organized around them, are explained in [architecture](../architecture/README.md).
+
 Totals, my count: 78 attacks (71 documented, 7 design risks); 67 seen by an agent; 27 blocked by the platform with nobody watching; 49 need a control outside agentgateway, kagent and Istio, listed in [controls](../controls/README.md).
 
 | Phase | Attacks |

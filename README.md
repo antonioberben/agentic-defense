@@ -13,6 +13,7 @@ Read it in this order:
 
 | Folder | What it holds |
 |---|---|
+| [architecture/](architecture/README.md) | Start here: the ten phases of an intrusion, and why the team of agents has this shape and these groups |
 | [attacks/](attacks/README.md) | 78 attacks in ten phases. For each: what it is, how it is blocked, and who sees it, an agent or a control in another system |
 | [agents/](agents/README.md) | The 53 agents by group. For each: what it watches, its MCP servers and tools, its model, its approval, the attacks it covers, its kagent configuration and its evals |
 | [mcp-servers/](mcp-servers/README.md) | The 26 MCP servers: the data each reads or the action it takes, the access it needs, the agents that use it, and the agentgateway configuration |
