@@ -1,6 +1,6 @@
 # 78 attacks by AI-driven offensive frameworks
 
-One folder per phase of an intrusion. In each one, every attack says what it is, how it is blocked, and who sees it: an agent with its MCP servers, or a control in another system. ★ marks the attack [the LinkedIn article](PULSE_URL) explains for each phase.
+One folder per phase of an intrusion. In each one, every attack says what it is, how it is blocked, and who sees it: an agent with its MCP servers, or a control in another system. ★ marks the attack [the LinkedIn article](https://www.linkedin.com/in/antonio-berben/recent-activity/articles/) explains for each phase.
 
 Sources are the public reports of government agencies, MITRE and security vendors. "design (no report)" marks a risk of my own design that no report documents yet; "tool documentation" means the source is the offensive tool's own repository.
 

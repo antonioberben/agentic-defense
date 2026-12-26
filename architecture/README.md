@@ -1,6 +1,6 @@
 # How this is organized: the phases and the team
 
-This page explains the two ideas the rest of the repository is built on: the ten phases of an intrusion, which order the [attacks](../attacks/README.md), and the shape of the team of agents, which explains how the [agents](../agents/README.md) and the [MCP servers](../mcp-servers/README.md) are organized. The [LinkedIn article](PULSE_URL) tells the same story with figures; the [how-to on dev.to](DEVTO_URL) builds the first agents.
+This page explains the two ideas the rest of the repository is built on: the ten phases of an intrusion, which order the [attacks](../attacks/README.md), and the shape of the team of agents, which explains how the [agents](../agents/README.md) and the [MCP servers](../mcp-servers/README.md) are organized. The [LinkedIn article](https://www.linkedin.com/in/antonio-berben/recent-activity/articles/) tells the same story with figures; the [how-to on dev.to](https://dev.to/antonioberben/build-an-agentic-defense-against-ai-driven-attacks-with-kagent-and-agentgateway-40m7) builds the first agents.
 
 ## 1. The ten phases of an intrusion
 

@@ -4,8 +4,8 @@ Use AI agents to watch, check and validate the whole infrastructure, and to cut 
 
 This repository is the reference behind two articles:
 
-- **[The LinkedIn article](PULSE_URL)**: how AI-driven offensive frameworks such as ARTEX attack any infrastructure, the most documented attack in each phase, and the defense strategy.
-- **[The how-to on dev.to](DEVTO_URL)**: the architecture, and a hands-on guide to configure the platform, build the first agents and test them.
+- **[The LinkedIn article](https://www.linkedin.com/in/antonio-berben/recent-activity/articles/)**: how AI-driven offensive frameworks such as ARTEX attack any infrastructure, the most documented attack in each phase, and the defense strategy.
+- **[The how-to on dev.to](https://dev.to/antonioberben/build-an-agentic-defense-against-ai-driven-attacks-with-kagent-and-agentgateway-40m7)**: the architecture, and a hands-on guide to configure the platform, build the first agents and test them.
 
 ## How it is organized
 
