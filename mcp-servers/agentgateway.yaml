@@ -1,0 +1,1442 @@
+# agentgateway v1.8.1: one backend, one route (/mcp/<server>) and one tool authorization per MCP server.
+# The authorization lists, per agent identity (jwt.sub = actor/<agent namespace>/...), the only tools it may call;
+# every other tool is removed from its tools/list. The servers run in the defense-mcp namespace.
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-gateway-logs
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: gateway-logs
+      static:
+        host: gateway-logs.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-gateway-logs
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/gateway-logs
+    backendRefs:
+    - name: mcp-gateway-logs
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-gateway-logs-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-gateway-logs
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-burst/") && mcp.tool.name in ["count_http_bursts"]
+          - jwt.sub.startsWith("actor/def-ai-surface/") && mcp.tool.name in ["find_ai_surface_probes"]
+          - jwt.sub.startsWith("actor/def-gateway-abuse/") && mcp.tool.name in ["count_gateway_auth_failures"]
+          - jwt.sub.startsWith("actor/def-api-abuse/") && mcp.tool.name in ["find_bola_sweeps", "find_signup_bursts"]
+          - jwt.sub.startsWith("actor/def-collection/") && mcp.tool.name in ["count_distinct_reads_by_identity"]
+          - jwt.sub.startsWith("actor/def-retro-hunter/") && mcp.tool.name in ["count_http_bursts"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_gateway_logs"]
+          - jwt.sub.startsWith("actor/def-defender/") && mcp.tool.name in ["find_defender_anomalies"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-dns-logs
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: dns-logs
+      static:
+        host: dns-logs.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-dns-logs
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/dns-logs
+    backendRefs:
+    - name: mcp-dns-logs
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-dns-logs-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-dns-logs
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-oast/") && mcp.tool.name in ["find_oast_lookups"]
+          - jwt.sub.startsWith("actor/def-egress/") && mcp.tool.name in ["find_llm_egress"]
+          - jwt.sub.startsWith("actor/def-callback/") && mcp.tool.name in ["find_callback_lookups"]
+          - jwt.sub.startsWith("actor/def-beacon/") && mcp.tool.name in ["find_dns_beacons"]
+          - jwt.sub.startsWith("actor/def-retro-hunter/") && mcp.tool.name in ["find_oast_lookups", "find_llm_egress"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_dns_logs"]
+          - jwt.sub.startsWith("actor/def-eviction-verifier/") && mcp.tool.name in ["find_dns_beacons"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-ztunnel-logs
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: ztunnel-logs
+      static:
+        host: ztunnel-logs.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-ztunnel-logs
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/ztunnel-logs
+    backendRefs:
+    - name: mcp-ztunnel-logs
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-ztunnel-logs-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-ztunnel-logs
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-lateral/") && mcp.tool.name in ["find_new_spiffe_pairs"]
+          - jwt.sub.startsWith("actor/def-retro-hunter/") && mcp.tool.name in ["find_new_spiffe_pairs"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_ztunnel_logs"]
+          - jwt.sub.startsWith("actor/def-eviction-verifier/") && mcp.tool.name in ["find_new_spiffe_pairs"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-k8s-audit
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: k8s-audit
+      static:
+        host: k8s-audit.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-k8s-audit
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/k8s-audit
+    backendRefs:
+    - name: mcp-k8s-audit
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-k8s-audit-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-k8s-audit
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-exec/") && mcp.tool.name in ["find_exec_and_hostpath"]
+          - jwt.sub.startsWith("actor/def-k8s-recon/") && mcp.tool.name in ["count_rbac_probes", "find_risky_pods"]
+          - jwt.sub.startsWith("actor/def-secrets-sweep/") && mcp.tool.name in ["count_secret_reads"]
+          - jwt.sub.startsWith("actor/def-token-misuse/") && mcp.tool.name in ["find_token_misuse"]
+          - jwt.sub.startsWith("actor/def-canary/") && mcp.tool.name in ["find_decoy_hits"]
+          - jwt.sub.startsWith("actor/def-log-access/") && mcp.tool.name in ["find_log_reads"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_k8s_audit"]
+          - jwt.sub.startsWith("actor/def-incident-reporter/") && mcp.tool.name in ["read_audit_timeline"]
+          - jwt.sub.startsWith("actor/def-eviction-verifier/") && mcp.tool.name in ["find_decoy_hits", "find_token_misuse"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-k8s-api
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: k8s-api
+      static:
+        host: k8s-api.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-k8s-api
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/k8s-api
+    backendRefs:
+    - name: mcp-k8s-api
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-k8s-api-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-k8s-api
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-drift/") && mcp.tool.name in ["diff_cluster_vs_git"]
+          - jwt.sub.startsWith("actor/def-blast-radius-mapper/") && mcp.tool.name in ["compute_blast_radius"]
+          - jwt.sub.startsWith("actor/def-access-reviewer/") && mcp.tool.name in ["diff_granted_vs_certified"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-network-flows
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: network-flows
+      static:
+        host: network-flows.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-network-flows
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/network-flows
+    backendRefs:
+    - name: mcp-network-flows
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-network-flows-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-network-flows
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-kubelet-access/") && mcp.tool.name in ["find_kubelet_access"]
+          - jwt.sub.startsWith("actor/def-internal-scan/") && mcp.tool.name in ["find_internal_fanout"]
+          - jwt.sub.startsWith("actor/def-callback/") && mcp.tool.name in ["find_blocked_flows"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_network_flows"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-log-store
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: log-store
+      static:
+        host: log-store.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-log-store
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/log-store
+    backendRefs:
+    - name: mcp-log-store
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-log-store-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-log-store
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-log-access/") && mcp.tool.name in ["find_unusual_log_queries"]
+          - jwt.sub.startsWith("actor/def-log-secrets/") && mcp.tool.name in ["find_secrets_in_logs"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_log_store"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-board
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: board
+      static:
+        host: board.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-board
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/board
+    backendRefs:
+    - name: mcp-board
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-board-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-board
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-burst/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-oast/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-identity/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-code-access/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-supply-chain/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-ai-surface/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-gateway-abuse/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-api-abuse/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-drift/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-exec/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-k8s-recon/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-ad/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-cloud/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-secrets-sweep/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-token-misuse/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-canary/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-host-integrity/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-log-access/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-log-secrets/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-lateral/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-kubelet-access/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-internal-scan/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-host-lateral/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-egress/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-callback/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-beacon/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-collection/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-webshell/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-coord/") && mcp.tool.name in ["read_findings"]
+          - jwt.sub.startsWith("actor/def-chain-correlator/") && mcp.tool.name in ["correlate_by_identity"]
+          - jwt.sub.startsWith("actor/def-retro-hunter/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-defender/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-incident-reporter/") && mcp.tool.name in ["read_findings"]
+          - jwt.sub.startsWith("actor/def-eviction-planner/") && mcp.tool.name in ["read_findings"]
+          - jwt.sub.startsWith("actor/def-eviction-verifier/") && mcp.tool.name in ["write_finding"]
+          - jwt.sub.startsWith("actor/def-access-reviewer/") && mcp.tool.name in ["write_finding"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-idp-audit
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: idp-audit
+      static:
+        host: idp-audit.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-idp-audit
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/idp-audit
+    backendRefs:
+    - name: mcp-idp-audit
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-idp-audit-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-idp-audit
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-identity/") && mcp.tool.name in ["find_sp_error_success", "find_cred_plus_role"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_idp_audit"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-windows-events
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: windows-events
+      static:
+        host: windows-events.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-windows-events
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/windows-events
+    backendRefs:
+    - name: mcp-windows-events
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-windows-events-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-windows-events
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-ad/") && mcp.tool.name in ["find_kerberoast", "find_dcsync", "find_adcs_abuse"]
+          - jwt.sub.startsWith("actor/def-canary/") && mcp.tool.name in ["find_decoy_account_logons"]
+          - jwt.sub.startsWith("actor/def-host-lateral/") && mcp.tool.name in ["find_remote_logons"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_windows_events"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-edr
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: edr
+      static:
+        host: edr.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-edr
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/edr
+    backendRefs:
+    - name: mcp-edr
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-edr-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-edr
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-supply-chain/") && mcp.tool.name in ["find_updater_spawns"]
+          - jwt.sub.startsWith("actor/def-host-lateral/") && mcp.tool.name in ["find_ssh_fanout"]
+          - jwt.sub.startsWith("actor/def-callback/") && mcp.tool.name in ["find_tunnel_processes"]
+          - jwt.sub.startsWith("actor/def-webshell/") && mcp.tool.name in ["find_webserver_spawns"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_edr"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-host-logs
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: host-logs
+      static:
+        host: host-logs.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-host-logs
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/host-logs
+    backendRefs:
+    - name: mcp-host-logs
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-host-logs-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-host-logs
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-host-integrity/") && mcp.tool.name in ["find_shadow_reads", "find_new_ssh_keys",
+            "find_sudo_abuse"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_host_logs"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-scm-audit
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: scm-audit
+      static:
+        host: scm-audit.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-scm-audit
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/scm-audit
+    backendRefs:
+    - name: mcp-scm-audit
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-scm-audit-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-scm-audit
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-code-access/") && mcp.tool.name in ["find_repo_sweeps"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_scm_audit"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-cloud-audit
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: cloud-audit
+      static:
+        host: cloud-audit.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-cloud-audit
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/cloud-audit
+    backendRefs:
+    - name: mcp-cloud-audit
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-cloud-audit-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-cloud-audit
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-cloud/") && mcp.tool.name in ["find_vault_sweeps", "find_iam_changes"]
+          - jwt.sub.startsWith("actor/def-canary/") && mcp.tool.name in ["find_decoy_key_use"]
+          - jwt.sub.startsWith("actor/def-coverage-checker/") && mcp.tool.name in ["coverage_cloud_audit"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-threat-intel
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: threat-intel
+      static:
+        host: threat-intel.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-threat-intel
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/threat-intel
+    backendRefs:
+    - name: mcp-threat-intel
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-threat-intel-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-threat-intel
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-ai-surface/") && mcp.tool.name in ["lookup_offensive_indicator", "is_authorized_test"]
+          - jwt.sub.startsWith("actor/def-callback/") && mcp.tool.name in ["lookup_offensive_indicator", "is_authorized_test"]
+          - jwt.sub.startsWith("actor/def-retro-hunter/") && mcp.tool.name in ["is_authorized_test"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-containment
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: containment
+      static:
+        host: containment.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-containment
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/containment
+    backendRefs:
+    - name: mcp-containment
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-containment-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-containment
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-contain/") && mcp.tool.name in ["quarantine_workload"]
+          - jwt.sub.startsWith("actor/def-pod-isolator/") && mcp.tool.name in ["isolate_pod"]
+          - jwt.sub.startsWith("actor/def-release/") && mcp.tool.name in ["release_quarantine"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-credentials
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: credentials
+      static:
+        host: credentials.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-credentials
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/credentials
+    backendRefs:
+    - name: mcp-credentials
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-credentials-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-credentials
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-credential-revoker/") && mcp.tool.name in ["revoke_workload_tokens"]
+          - jwt.sub.startsWith("actor/def-credential-rotator/") && mcp.tool.name in ["rotate_secret"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-eviction
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: eviction
+      static:
+        host: eviction.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-eviction
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/eviction
+    backendRefs:
+    - name: mcp-eviction
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-eviction-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-eviction
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-persistence-remover/") && mcp.tool.name in ["delete_drift_item"]
+          - jwt.sub.startsWith("actor/def-redeployer/") && mcp.tool.name in ["rollout_from_digest"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-kill-switch
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: kill-switch
+      static:
+        host: kill-switch.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-kill-switch
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/kill-switch
+    backendRefs:
+    - name: mcp-kill-switch
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-kill-switch-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-kill-switch
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-agent-kill-switch/") && mcp.tool.name in ["deny_agent"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-identity-actions
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: identity-actions
+      static:
+        host: identity-actions.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-identity-actions
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/identity-actions
+    backendRefs:
+    - name: mcp-identity-actions
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-identity-actions-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-identity-actions
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-account-disabler/") && mcp.tool.name in ["disable_account", "revoke_sessions"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-endpoint-actions
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: endpoint-actions
+      static:
+        host: endpoint-actions.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-endpoint-actions
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/endpoint-actions
+    backendRefs:
+    - name: mcp-endpoint-actions
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-endpoint-actions-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-endpoint-actions
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-release/") && mcp.tool.name in ["release_host"]
+          - jwt.sub.startsWith("actor/def-host-isolator/") && mcp.tool.name in ["isolate_host"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-cloud-actions
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: cloud-actions
+      static:
+        host: cloud-actions.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-cloud-actions
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/cloud-actions
+    backendRefs:
+    - name: mcp-cloud-actions
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-cloud-actions-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-cloud-actions
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-cloud-credential-revoker/") && mcp.tool.name in ["disable_access_key",
+            "attach_deny_all"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-network-actions
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: network-actions
+      static:
+        host: network-actions.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-network-actions
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/network-actions
+    backendRefs:
+    - name: mcp-network-actions
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-network-actions-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-network-actions
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-network-blocker/") && mcp.tool.name in ["block_at_waf", "block_egress"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-vault-actions
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: vault-actions
+      static:
+        host: vault-actions.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-vault-actions
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/vault-actions
+    backendRefs:
+    - name: mcp-vault-actions
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-vault-actions-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-vault-actions
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-vault-rotator/") && mcp.tool.name in ["rotate_vault_secret"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-log-pipeline
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: log-pipeline
+      static:
+        host: log-pipeline.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-log-pipeline
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/log-pipeline
+    backendRefs:
+    - name: mcp-log-pipeline
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-log-pipeline-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-log-pipeline
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-log-redaction-proposer/") && mcp.tool.name in ["propose_redaction_rule"]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-access
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+    - name: access
+      static:
+        host: access.defense-mcp.svc.cluster.local
+        port: 80
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-access
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp/access
+    backendRefs:
+    - name: mcp-access
+      namespace: agentgateway-system
+      group: agentgateway.dev
+      kind: AgentgatewayBackend
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-access-access
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: mcp-access
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - jwt.sub.startsWith("actor/def-access-granter/") && mcp.tool.name in ["grant_temporary_access"]

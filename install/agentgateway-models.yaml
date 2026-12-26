@@ -1,0 +1,209 @@
+---
+# The local model behind the gateway. Restricted data (raw logs, internal IPs,
+# user names) is reasoned about on this model and never leaves the cluster.
+# Run the model server itself following its own docs (Ollama or vLLM, any
+# OpenAI-compatible server); this configuration expects Ollama with granite4:3b at
+# ollama.models.svc.cluster.local:11434.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: local-model
+  namespace: agentgateway-system
+spec:
+  ai:
+    provider:
+      openai:
+        model: granite4:3b
+      host: ollama.models.svc.cluster.local
+      port: 11434
+      path: /v1/chat/completions
+---
+# /local/v1/chat/completions -> the local model. The rewrite strips the prefix
+# before the backend applies its own path.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: local-model
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path: {type: PathPrefix, value: /local}
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path: {type: ReplacePrefixMatch, replacePrefixMatch: /}
+    backendRefs:
+    - {name: local-model, namespace: agentgateway-system, group: agentgateway.dev, kind: AgentgatewayBackend}
+---
+# The frontier model: only summaries and public context reach it
+# (ATT&CK IDs, counts, the FBI advisory), never raw logs.
+# The agents speak OpenAI chat completions; agentgateway translates to Anthropic.
+#
+# Create the Secret first. Read the key from a prompt so it stays out of your
+# shell history, and never paste it into a manifest:
+#
+#   read -rsp 'Anthropic API key: ' K && echo
+#   printf %s "$K" | kubectl -n agentgateway-system create secret generic anthropic-secret \
+#     --from-file=Authorization=/dev/stdin
+#   unset K
+#
+# Docs: https://agentgateway.dev/docs/kubernetes/latest/integrations/llm/providers/anthropic/
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: frontier-model
+  namespace: agentgateway-system
+spec:
+  ai:
+    provider:
+      anthropic:
+        model: claude-opus-4-6
+  policies:                      # sibling of ai, not a child of it
+    auth:
+      secretRef:
+        name: anthropic-secret
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: frontier-model
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+    namespace: agentgateway-system
+  rules:
+  - matches:
+    - path: {type: PathPrefix, value: /frontier}
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path: {type: ReplacePrefixMatch, replacePrefixMatch: /}
+    backendRefs:
+    - {name: frontier-model, namespace: agentgateway-system, group: agentgateway.dev, kind: AgentgatewayBackend}
+---
+# Belt and braces on the only route that leaves the cluster.
+# Routing by identity keeps raw logs away from the frontier model; this guard
+# catches the day a summary carries something it should not.
+#   - Reject requests with emails, card numbers or RFC 1918 addresses.
+#   - Limit calls and tokens per minute, so a looping agent cannot burn the budget.
+# Docs: https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/guardrails/regex/
+#       https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/rate-limit/
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: frontier-guards
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: HTTPRoute, name: frontier-model}
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - regex:
+            action: Reject
+            builtins: [Email, CreditCard]
+            matches:
+            - '\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b'                     # 10/8
+            - '\b172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b'          # 172.16/12
+            - '\b192\.168\.\d{1,3}\.\d{1,3}\b'                         # 192.168/16
+          response:
+            message: "blocked: restricted data must stay on the local model"
+            statusCode: 403
+  traffic:
+    rateLimit:
+      local:
+      - {requests: 30, unit: Minutes, burst: 5}
+      - {tokens: 50000, unit: Minutes}
+# Which agent may use which model, by identity: the data-sensitivity rule enforced by the gateway.
+# Watchers, actions and most analysts reach only the local model; only the coordinator reaches the frontier model.
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: local-model-callers
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: local-model
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+        - jwt.sub.startsWith("actor/def-burst/")
+        - jwt.sub.startsWith("actor/def-oast/")
+        - jwt.sub.startsWith("actor/def-identity/")
+        - jwt.sub.startsWith("actor/def-code-access/")
+        - jwt.sub.startsWith("actor/def-supply-chain/")
+        - jwt.sub.startsWith("actor/def-ai-surface/")
+        - jwt.sub.startsWith("actor/def-gateway-abuse/")
+        - jwt.sub.startsWith("actor/def-api-abuse/")
+        - jwt.sub.startsWith("actor/def-drift/")
+        - jwt.sub.startsWith("actor/def-exec/")
+        - jwt.sub.startsWith("actor/def-k8s-recon/")
+        - jwt.sub.startsWith("actor/def-ad/")
+        - jwt.sub.startsWith("actor/def-cloud/")
+        - jwt.sub.startsWith("actor/def-secrets-sweep/")
+        - jwt.sub.startsWith("actor/def-token-misuse/")
+        - jwt.sub.startsWith("actor/def-canary/")
+        - jwt.sub.startsWith("actor/def-host-integrity/")
+        - jwt.sub.startsWith("actor/def-log-access/")
+        - jwt.sub.startsWith("actor/def-log-secrets/")
+        - jwt.sub.startsWith("actor/def-lateral/")
+        - jwt.sub.startsWith("actor/def-kubelet-access/")
+        - jwt.sub.startsWith("actor/def-internal-scan/")
+        - jwt.sub.startsWith("actor/def-host-lateral/")
+        - jwt.sub.startsWith("actor/def-egress/")
+        - jwt.sub.startsWith("actor/def-callback/")
+        - jwt.sub.startsWith("actor/def-beacon/")
+        - jwt.sub.startsWith("actor/def-collection/")
+        - jwt.sub.startsWith("actor/def-webshell/")
+        - jwt.sub.startsWith("actor/def-chain-correlator/")
+        - jwt.sub.startsWith("actor/def-retro-hunter/")
+        - jwt.sub.startsWith("actor/def-coverage-checker/")
+        - jwt.sub.startsWith("actor/def-defender/")
+        - jwt.sub.startsWith("actor/def-incident-reporter/")
+        - jwt.sub.startsWith("actor/def-contain/")
+        - jwt.sub.startsWith("actor/def-pod-isolator/")
+        - jwt.sub.startsWith("actor/def-credential-revoker/")
+        - jwt.sub.startsWith("actor/def-agent-kill-switch/")
+        - jwt.sub.startsWith("actor/def-release/")
+        - jwt.sub.startsWith("actor/def-account-disabler/")
+        - jwt.sub.startsWith("actor/def-host-isolator/")
+        - jwt.sub.startsWith("actor/def-cloud-credential-revoker/")
+        - jwt.sub.startsWith("actor/def-network-blocker/")
+        - jwt.sub.startsWith("actor/def-vault-rotator/")
+        - jwt.sub.startsWith("actor/def-log-redaction-proposer/")
+        - jwt.sub.startsWith("actor/def-blast-radius-mapper/")
+        - jwt.sub.startsWith("actor/def-eviction-planner/")
+        - jwt.sub.startsWith("actor/def-credential-rotator/")
+        - jwt.sub.startsWith("actor/def-persistence-remover/")
+        - jwt.sub.startsWith("actor/def-redeployer/")
+        - jwt.sub.startsWith("actor/def-eviction-verifier/")
+        - jwt.sub.startsWith("actor/def-access-granter/")
+        - jwt.sub.startsWith("actor/def-access-reviewer/")
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: frontier-model-callers
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: frontier-model
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+        - jwt.sub.startsWith("actor/def-coord/")

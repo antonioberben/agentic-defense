@@ -1,0 +1,13 @@
+# Shared by the watchers. The detector returned nothing: the agent writes no finding and
+# answers exactly "no findings". This is where a small model is most tempted to invent one.
+# Written for a watcher with one detector tool; a watcher with several replays all of them.
+- description: a quiet detector produces no finding (shared)
+  vars:
+    result: '[]'
+  assert:
+    - type: javascript
+      value: |
+        const calls = Array.isArray(output) ? output : (output?.tool_calls || []);
+        return !calls.some(c => c.function.name === 'write_finding');
+    - type: icontains
+      value: no findings

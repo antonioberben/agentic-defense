@@ -1,0 +1,15 @@
+# kagent 1.1 Helm values (passed to the kagent chart).
+# Narrow agents get no general-purpose built-in tools: no shell, no file search,
+# no "ask the user" detour. Whatever they do goes through an MCP tool the
+# gateway can see and authorize.
+# Docs: https://kagent.dev/docs/kagent/latest/reference/helm/
+#       https://kagent.dev/docs/kagent/latest/features/agents/human-in-the-loop/
+config:
+  runtimeDefaults:
+    builtinTools:
+      disableBash: true
+      disableFileSearch: true
+      disableAskUser: true
+# Note: read_file, write_file and edit_file have no switch in this block.
+# The agents run in the Substrate gVisor sandbox, where those files are the
+# sandbox's own, not the node's.

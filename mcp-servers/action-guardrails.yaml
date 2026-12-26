@@ -1,0 +1,21 @@
+# What an agent may do with a tool, not only which tool it may call: agentgateway checks the
+# ARGUMENTS of the call. Here quarantine_workload is rejected unless the target namespace is one
+# of your application namespaces ("apps" in this example), whatever the agent asks and whatever
+# the MCP server's own check says. Evaluation errors fail closed. Add one rule per action tool.
+# Docs: https://agentgateway.dev/docs/kubernetes/latest/documentation/mcp/guardrails/cel/
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: containment-arguments
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - {group: agentgateway.dev, kind: AgentgatewayBackend, name: mcp-containment}
+  backend:
+    mcp:
+      guardrails:
+        processors:
+        - methods: {"tools/call": Request}
+          expression:
+            condition: 'mcp.params.name == "quarantine_workload" && (!has(mcp.params.arguments.namespace) || mcp.params.arguments.namespace != "apps")'
+            reject: "quarantine_workload is only allowed in namespace apps"

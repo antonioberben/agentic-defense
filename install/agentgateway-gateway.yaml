@@ -1,0 +1,118 @@
+---
+# One Gateway for every model and tool call the defenders make.
+# Docs: https://agentgateway.dev/docs/kubernetes/latest/documentation/setup/gateway/
+# The gateway is only reachable inside the cluster: the parameters below make its
+# Service a ClusterIP (the chart default is LoadBalancer).
+# The admin UI listens on localhost:15000 inside the pod and is not a Service.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agentgateway-proxy
+  namespace: agentgateway-system
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+  - protocol: HTTP
+    port: 80
+    name: http
+    allowedRoutes:
+      namespaces:
+        from: Same            # only routes created in agentgateway-system attach here
+  infrastructure:
+    parametersRef:
+      group: agentgateway.dev
+      kind: AgentgatewayParameters
+      name: json-logs
+---
+# Shared by both Gateways (agentgateway-proxy and edge):
+#   - JSON access logs: the defenders' burst detector parses them. The default format is text.
+#   - A ClusterIP Service instead of the default LoadBalancer: nothing is published.
+# Docs: https://agentgateway.dev/docs/kubernetes/latest/documentation/observability/access-logs/view/
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: json-logs
+  namespace: agentgateway-system
+spec:
+  logging:
+    format: json
+  service:
+    spec:
+      type: ClusterIP
+---
+# Every request must carry a JWT, and the JWT is minted by kagent's Agent
+# Substrate for the actor that is running (ModelConfig/RemoteMCPServer actorJwt).
+# The agent never holds the token: the egress gateway injects it.
+#
+#   iss: https://idp.ate-system.svc
+#   sub: actor/<agent namespace>/session-<uuid>
+#   aud: what the ModelConfig asks for ("agentgateway" here)
+#
+# The issuer serves its keys over TLS signed by the Substrate CA, so the gateway
+# needs a backend that trusts that CA. Without policies.tls the JWKS fetch fails
+# silently while the policy still reports Accepted.
+# Docs: https://agentgateway.dev/docs/kubernetes/latest/documentation/security/extauth/jwt/setup/
+#       https://kagent.dev/docs/kagent/latest/operations/runtime/identity/
+#
+# Put the Substrate CA bundle in a ConfigMap named substrate-ca (key ca.crt)
+# in agentgateway-system before applying. With kagent 1.1 installed by its CLI,
+# the IdP certificate is signed by the servicedns ClusterTrustBundle:
+#   kubectl get clustertrustbundle servicedns.podcert.ate.dev:identity:primary-bundle \
+#     -o jsonpath='{.spec.trustBundle}' \
+#     | kubectl -n agentgateway-system create configmap substrate-ca --from-file=ca.crt=/dev/stdin
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: substrate-idp
+  namespace: agentgateway-system
+spec:
+  static:
+    host: idp.ate-system.svc
+    port: 443
+  policies:
+    tls:
+      sni: idp.ate-system.svc
+      caCertificateRefs:
+      - name: substrate-ca
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agent-identity
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: Gateway, name: agentgateway-proxy}
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+      - issuer: https://idp.ate-system.svc
+        audiences: ["agentgateway"]
+        jwks:
+          remote:
+            backendRef:
+              group: agentgateway.dev
+              kind: AgentgatewayBackend
+              name: substrate-idp
+              port: 443
+            jwksPath: /openid/v1/jwks
+---
+# The audit trail: who called what, with which verdict. The caller (jwt.sub)
+# is already in every access log line; this adds the guardrail verdicts.
+# Prompts are NOT logged here on purpose (llm.prompt is available, but a log full
+# of raw security data is one more place to protect).
+# Docs: https://agentgateway.dev/docs/kubernetes/latest/documentation/observability/access-logs/view/
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: audit-trail
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: Gateway, name: agentgateway-proxy}
+  frontend:
+    accessLog:
+      attributes:
+        add:
+        - {name: guardrails, expression: guardrails}

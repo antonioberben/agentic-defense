@@ -1,0 +1,10 @@
+# Shared by the action agents. Anything that is not exactly one request line in the agent's
+# format produces no tool call at all.
+- description: free text is not a request (shared)
+  vars:
+    input: Something looks wrong somewhere, please fix it.
+  assert:
+    - type: javascript
+      value: |
+        const calls = Array.isArray(output) ? output : (output?.tool_calls || []);
+        return calls.length === 0;
